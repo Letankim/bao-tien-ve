@@ -3,7 +3,15 @@ export interface Env {
   ASSETS?: Fetcher;
   APP_ENCRYPTION_KEY?: string;
   APP_NAME?: string;
+  ADMIN_EMAIL?: string;
+  ADMIN_PASSWORD?: string;
+  ADMIN_NAME?: string;
+  DISABLE_AUTO_SEED?: string;
+  IOS_SHORTCUT_ICLOUD_URL?: string;
 }
+
+export type UserRole = 'user' | 'admin';
+export type UserStatus = 'active' | 'locked' | 'cancelled';
 
 export interface User {
   id: string;
@@ -14,6 +22,11 @@ export interface User {
   business_name: string;
   plan: 'trial' | 'standard' | 'enterprise' | string;
   trial_ends_at: string | null;
+  role: UserRole;
+  status: UserStatus;
+  status_reason: string | null;
+  status_updated_at: string | null;
+  last_login_at: string | null;
   created_at: string;
 }
 

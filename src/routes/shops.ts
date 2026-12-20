@@ -30,7 +30,9 @@ import {
   vnDateToUtcRange,
   type AnalyticsRow,
 } from '../services/analytics';
+import { buildMacroDroidTemplate, slugifyFilename } from '../services/macrodroid';
 import { createD1ProcessorRepo, handleRawNotificationIngest } from '../services/processor';
+import { getIosShortcutIcloudUrl } from '../services/settings';
 import type {
   AppEnv,
   AuditLog,
@@ -458,7 +460,7 @@ shopRoutes.get('/api/shops/:id', async (c) => {
   const origin = getRequestOrigin(c);
   const startOfVnDayUtc = getVnStartOfDayUtc();
 
-  const [botsRes, groupsRes, vaRes, statsRow] = await Promise.all([
+  const [botsRes, groupsRes, vaRes, statsRow, iosShortcutIcloudUrl] = await Promise.all([
     c.env.DB.prepare(
       `SELECT id, shop_id, name, is_active, created_at
        FROM zalo_bots WHERE shop_id = ? ORDER BY created_at DESC`,
@@ -484,6 +486,7 @@ shopRoutes.get('/api/shops/:id', async (c) => {
     )
       .bind(startOfVnDayUtc, startOfVnDayUtc, shop.id)
       .first<{ today_in_count: number; today_in_amount: number; total_in_amount: number }>(),
+    getIosShortcutIcloudUrl(c.env),
   ]);
 
   const bots = botsRes.results.map((b) => ({
@@ -504,6 +507,106 @@ shopRoutes.get('/api/shops/:id', async (c) => {
         totalInAmount: Number(statsRow?.total_in_amount ?? 0),
       },
       origin,
+      iosShortcutIcloudUrl,
+    },
+  });
+});
+
+shopRoutes.get('/api/shops/:id/device-status', async (c) => {
+  const user = c.get('user')!;
+  const shop = await findOwnedShop(c.env.DB, c.req.param('id'), user.id);
+  if (!shop) {
+    return c.json({ ok: false, error: 'Không tìm thấy cửa hàng' }, 404);
+  }
+
+  const sinceRaw = c.req.query('since')?.trim() ?? '';
+  const sinceMs = sinceRaw ? Date.parse(sinceRaw) : Number.NaN;
+
+  const [iosRow, androidRow] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT created_at, parse_status
+       FROM raw_logs
+       WHERE shop_id = ? AND source = 'ios_shortcut'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    )
+      .bind(shop.id)
+      .first<{ created_at: string; parse_status: string }>(),
+    c.env.DB.prepare(
+      `SELECT created_at, parse_status
+       FROM raw_logs
+       WHERE shop_id = ? AND source = 'android'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    )
+      .bind(shop.id)
+      .first<{ created_at: string; parse_status: string }>(),
+  ]);
+
+  const buildStatus = (row: { created_at: string; parse_status: string } | null) => {
+    const lastSeenAt = row?.created_at ?? null;
+    const lastMs = lastSeenAt ? Date.parse(lastSeenAt) : Number.NaN;
+    const recentHit =
+      Number.isFinite(sinceMs) && Number.isFinite(lastMs) ? lastMs >= sinceMs : false;
+    return {
+      lastSeenAt,
+      parseStatus: row?.parse_status ?? null,
+      recentHit,
+    };
+  };
+
+  return c.json({
+    ok: true,
+    data: {
+      ios: buildStatus(iosRow),
+      android: buildStatus(androidRow),
+    },
+  });
+});
+
+shopRoutes.get('/api/shops/:id/export/macrodroid', async (c) => {
+  const user = c.get('user')!;
+  const shop = await findOwnedShop(c.env.DB, c.req.param('id'), user.id);
+  if (!shop) {
+    return c.json({ ok: false, error: 'Không tìm thấy cửa hàng' }, 404);
+  }
+
+  const rl = await checkRateLimit(
+    c.env.DB,
+    `reveal:${user.id}`,
+    RATE_LIMITS.revealKey.limit,
+    RATE_LIMITS.revealKey.windowMs,
+  );
+  if (!rl.allowed) {
+    return c.json(
+      { ok: false, error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút', code: 'RATE_LIMITED' },
+      429,
+    );
+  }
+
+  const origin = getRequestOrigin(c);
+  const template = buildMacroDroidTemplate({
+    shopName: shop.name,
+    endpointUrl: `${origin}/api/ingest/android`,
+    apiKey: shop.ingest_api_key,
+  });
+
+  await recordAuditLog(c.env.DB, {
+    userId: user.id,
+    shopId: shop.id,
+    action: 'macrodroid_export',
+    targetId: shop.id,
+    ip: getClientIp(c),
+    userAgent: c.req.header('User-Agent'),
+  });
+
+  const slug = slugifyFilename(shop.name);
+  return new Response(JSON.stringify(template, null, 2), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="3do-money-${slug}.macro"`,
+      'Cache-Control': 'no-store',
     },
   });
 });

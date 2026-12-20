@@ -11,6 +11,7 @@ import type { ShopDetailData } from '../../types';
 import { copyToClipboard, formatVnDateTime, formatVnd } from '../../utils/format';
 import { SecretField } from '../SecretField';
 import { SectionTitle } from '../SectionTitle';
+import { QuickDeviceSetupCard } from './QuickDeviceSetupCard';
 
 interface Props {
   detail: ShopDetailData;
@@ -116,6 +117,9 @@ export function ShopOverviewTab({ detail, onRefresh }: Props) {
           </Col>
         </Row>
       </Card>
+
+      {/* Quick 1-click device onboarding wizard */}
+      <QuickDeviceSetupCard detail={detail} />
 
       {/* Integration endpoints & secrets */}
       <Card size="small">

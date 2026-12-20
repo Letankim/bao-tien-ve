@@ -11,6 +11,7 @@ import {
   STATIC_CSP,
   isStaticAssetPath,
 } from './lib/static';
+import { seedDefaultAdmin } from './services/seeder';
 import type { Env } from './types';
 
 async function main() {
@@ -45,7 +46,19 @@ async function main() {
     DB: createPgD1Adapter(pool),
     APP_ENCRYPTION_KEY: encryptionKey,
     APP_NAME: appName,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL?.trim() || undefined,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD?.trim() || undefined,
+    ADMIN_NAME: process.env.ADMIN_NAME?.trim() || undefined,
+    DISABLE_AUTO_SEED: process.env.DISABLE_AUTO_SEED?.trim() || undefined,
+    IOS_SHORTCUT_ICLOUD_URL: process.env.IOS_SHORTCUT_ICLOUD_URL?.trim() || undefined,
   };
+
+  if (env.DISABLE_AUTO_SEED !== 'true') {
+    const seedResult = await seedDefaultAdmin(env);
+    console.log(
+      `[INFO] Tai khoan quan tri mac dinh san sang: ${seedResult.email} (${seedResult.created ? 'created' : 'existing'})`,
+    );
+  }
 
   const clientRoot = resolve(process.cwd(), 'dist-client');
   const indexHtmlPath = resolve(clientRoot, 'index.html');

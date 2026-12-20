@@ -67,6 +67,17 @@ Xem hướng dẫn chi tiết từng bước tại [DEPLOY_RENDER_AIVEN.md](./DE
    npm run deploy
    ```
 
+## Tài khoản Quản trị hệ thống mặc định (Super Admin)
+
+Hệ thống tự động khởi tạo (seed) tài khoản Super Admin mặc định nếu chưa tồn tại (idempotent, không ghi đè mật khẩu nếu đã tồn tại):
+
+- **Email mặc định:** `admin@3dotech.vn`
+- **Mật khẩu mặc định:** `3DoTech@2026#Root`
+- **Trang quản trị:** `/admin` (menu **Quản trị hệ thống**, chỉ hiển thị với tài khoản `role = 'admin'`)
+- **Chức năng:** xem thống kê tăng trưởng & tỉ lệ hoạt động/kích hoạt/kết nối Bot Zalo/tỉ lệ khóa-hủy, lọc theo ngày tham gia, xem chi tiết cửa hàng & nhật ký hoạt động, đổi gói/vai trò, khóa/mở khóa, hủy/khôi phục và xóa vĩnh viễn tài khoản đã hủy.
+
+> **Bảo mật:** Có thể ghi đè qua biến môi trường `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` và nên **đổi mật khẩu ngay sau lần đăng nhập đầu tiên**.
+
 ## Hướng dẫn cấu hình nhanh cho chủ cửa hàng
 
 ### 1. Tạo Zalo Bot & liên kết nhóm

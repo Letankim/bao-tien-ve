@@ -1,3 +1,6 @@
+export type UserRole = 'user' | 'admin';
+export type UserStatus = 'active' | 'locked' | 'cancelled';
+
 export interface PublicUser {
   id: string;
   email: string;
@@ -6,6 +9,11 @@ export interface PublicUser {
   business_name: string;
   plan: 'trial' | 'standard' | 'enterprise' | string;
   trial_ends_at: string | null;
+  role: UserRole;
+  status: UserStatus;
+  status_reason: string | null;
+  status_updated_at: string | null;
+  last_login_at: string | null;
   created_at: string;
 }
 
@@ -147,6 +155,22 @@ export interface ShopDetailData {
     totalInAmount: number;
   };
   origin: string;
+  iosShortcutIcloudUrl?: string | null;
+}
+
+export interface DeviceChannelStatus {
+  lastSeenAt: string | null;
+  parseStatus: string | null;
+  recentHit: boolean;
+}
+
+export interface DeviceStatusData {
+  ios: DeviceChannelStatus;
+  android: DeviceChannelStatus;
+}
+
+export interface AdminSettingsData {
+  ios_shortcut_icloud_url: string;
 }
 
 export interface AnalyticsData {
@@ -197,4 +221,85 @@ export interface AnalyticsData {
     inAmount: number;
     inCount: number;
   }>;
+}
+
+export interface AdminOverviewData {
+  range: { from: string; to: string };
+  summary: {
+    totalUsers: number;
+    activeUsers: number;
+    lockedUsers: number;
+    cancelledUsers: number;
+    adminUsers: number;
+    newUsersInRange: number;
+    prevNewUsers: number;
+    userGrowthPercent: number | null;
+    totalShops: number;
+    activeShops: number;
+    totalBots: number;
+    totalGroups: number;
+    linkedGroups: number;
+    totalTransactionsInRange: number;
+    totalInAmountInRange: number;
+    totalAllTimeInAmount: number;
+    sentDeliveries: number;
+    failedDeliveries: number;
+  };
+  ratios: {
+    activeRate: number;
+    lockedRate: number;
+    cancelledRate: number;
+    churnRate: number;
+    activationRate: number;
+    zaloConnectedRate: number;
+    deliverySuccessRate: number;
+  };
+  dailySignups: Array<{
+    date: string;
+    label: string;
+    newUsers: number;
+    cumulativeUsers: number;
+  }>;
+  byStatus: Array<{ status: string; count: number; sharePercent: number }>;
+  byPlan: Array<{ plan: string; count: number; sharePercent: number }>;
+  bySource: Array<{ source: string; txCount: number; inAmount: number; sharePercent: number }>;
+  topBusinesses: Array<{
+    userId: string;
+    name: string;
+    businessName: string;
+    email: string;
+    shopCount: number;
+    txCount: number;
+    inAmount: number;
+  }>;
+}
+
+export interface AdminUserItem extends PublicUser {
+  shop_count: number;
+  linked_group_count: number;
+  tx_in_count: number;
+  tx_in_amount: number;
+}
+
+export interface AdminUsersListData {
+  items: AdminUserItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AdminUserDetailData {
+  user: PublicUser;
+  shops: Array<{
+    id: string;
+    name: string;
+    description: string;
+    is_active: number;
+    created_at: string;
+    bot_count: number;
+    group_count: number;
+    tx_count: number;
+    in_amount: number;
+  }>;
+  auditLogs: AuditLogDto[];
 }

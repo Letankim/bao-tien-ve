@@ -28,6 +28,7 @@ import {
   MenuOutlined,
   MenuUnfoldOutlined,
   ShopOutlined,
+  TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -56,6 +57,7 @@ export function AdminLayout({ alerts = [] }: AdminLayoutProps) {
 
   const selectedKey = useMemo(() => {
     const p = location.pathname;
+    if (p.startsWith('/admin')) return '/admin';
     if (p.startsWith('/shops')) return '/shops';
     if (p.startsWith('/transactions')) return '/transactions';
     if (p.startsWith('/audit-logs')) return '/audit-logs';
@@ -68,7 +70,9 @@ export function AdminLayout({ alerts = [] }: AdminLayoutProps) {
     const items: Array<{ title: React.ReactNode }> = [
       { title: <a onClick={() => navigate('/')}>Trang chủ</a> },
     ];
-    if (location.pathname.startsWith('/shops/')) {
+    if (location.pathname.startsWith('/admin')) {
+      items.push({ title: 'Quản trị hệ thống' });
+    } else if (location.pathname.startsWith('/shops/')) {
       items.push({ title: <a onClick={() => navigate('/shops')}>Quản lý cửa hàng</a> });
       items.push({ title: 'Chi tiết cửa hàng' });
     } else if (location.pathname === '/shops') {
@@ -94,6 +98,9 @@ export function AdminLayout({ alerts = [] }: AdminLayoutProps) {
     { key: '/audit-logs', icon: <AuditOutlined />, label: 'Nhật ký bảo mật' },
     { key: '/guide', icon: <BookOutlined />, label: 'Tài liệu tích hợp' },
     { key: '/account', icon: <UserOutlined />, label: 'Tài khoản & Gói dịch vụ' },
+    ...(user?.role === 'admin'
+      ? [{ key: '/admin', icon: <TeamOutlined />, label: 'Quản trị hệ thống' }]
+      : []),
   ];
 
   const planMeta = getMeta(PLAN_META, user?.plan ?? 'trial');
@@ -108,9 +115,16 @@ export function AdminLayout({ alerts = [] }: AdminLayoutProps) {
           {user?.business_name ? (
             <div style={{ fontSize: 12, color: '#6b7280' }}>{user.business_name}</div>
           ) : null}
-          <Tag color={planMeta.color} style={{ marginTop: 4 }}>
-            {planMeta.label}
-          </Tag>
+          <Space size={4} wrap style={{ marginTop: 4 }}>
+            <Tag color={planMeta.color} style={{ marginInlineEnd: 0 }}>
+              {planMeta.label}
+            </Tag>
+            {user?.role === 'admin' ? (
+              <Tag color="magenta" style={{ marginInlineEnd: 0 }}>
+                Quản trị viên
+              </Tag>
+            ) : null}
+          </Space>
         </div>
       ),
     },

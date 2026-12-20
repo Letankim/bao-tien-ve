@@ -17,10 +17,11 @@ import { normalizeSepayPayload, verifySepayRequest } from '../webhooks/sepay';
 const iosIngestSchema = z.object({
   app: z.string().max(100).optional(),
   title: z.string().max(300).optional(),
-  body: z.string().min(1).max(4000),
+  body: z.string().max(4000).optional(),
   received_at: z.string().max(100).optional(),
   receivedAt: z.string().max(100).optional(),
   dry_run: z.boolean().optional(),
+  ping: z.boolean().optional(),
 });
 
 export const ingestRoutes = new Hono<AppEnv>();
@@ -76,6 +77,33 @@ async function handleDeviceNotificationIngest(
 
   const data = parsedInput.data;
   const repo = createD1ProcessorRepo(c.env.DB);
+  const trimmedBody = data.body?.trim() ?? '';
+  const isPing =
+    data.ping === true || !trimmedBody || /^(ping|test|3do[-_\s]?ping)$/i.test(trimmedBody);
+
+  if (isPing) {
+    await repo.insertRawLog({
+      id: randomId('raw'),
+      shopId: shop.id,
+      source,
+      payloadJson: JSON.stringify({
+        ping: true,
+        app: data.app || source,
+        title: data.title || 'Kiểm tra kết nối',
+        body: trimmedBody || 'ping',
+      }),
+      parseStatus: 'ping_ok',
+      errorMessage: null,
+      createdAt: new Date().toISOString(),
+    });
+    return c.json({
+      ok: true,
+      status: 'ping_ok',
+      message:
+        'Kết nối 3DO Money thành công! Thiết bị đã sẵn sàng gửi thông báo biến động số dư.',
+    });
+  }
+
   const result = await handleRawNotificationIngest(
     {
       repo,
@@ -87,7 +115,7 @@ async function handleDeviceNotificationIngest(
       raw: {
         app: data.app,
         title: data.title,
-        body: data.body,
+        body: trimmedBody,
         receivedAt: data.received_at ?? data.receivedAt,
       },
       dryRun: data.dry_run ?? false,

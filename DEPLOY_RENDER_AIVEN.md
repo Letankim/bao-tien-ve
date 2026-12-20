@@ -102,6 +102,8 @@ Bạn có thể chọn **1 trong 2 cách** bên dưới:
 | `DATABASE_URL` | `postgres://avnadmin:...@...aivencloud.com:.../defaultdb?sslmode=require` | Có |
 | `APP_ENCRYPTION_KEY` | Chuỗi bí mật ngẫu nhiên dài >= 32 ký tự *(không đổi sau khi đã lưu Bot Token!)* | Có |
 | `DATABASE_CA_CERT` | Nội dung file `ca.pem` từ Aiven (xác thực SSL chặt chẽ) | Tùy chọn |
+| `ADMIN_EMAIL` | Email tài khoản Super Admin mặc định (mặc định `admin@3dotech.vn`) | Tùy chọn |
+| `ADMIN_PASSWORD` | Mật khẩu Super Admin mặc định (mặc định `3DoTech@2026#Root`) | Tùy chọn |
 
 > **Cảnh báo bảo mật:** Hãy lưu riêng giá trị `APP_ENCRYPTION_KEY` vào trình quản lý mật khẩu của công ty. Nếu mất hoặc thay đổi `APP_ENCRYPTION_KEY`, toàn bộ **Bot Token Zalo** đã mã hóa trong PostgreSQL sẽ không thể giải mã được và chủ quán phải dán lại token.
 
@@ -116,7 +118,12 @@ Bạn có thể chọn **1 trong 2 cách** bên dưới:
 ## Bước 4: Kiểm tra & kích hoạt sau khi deploy
 
 1. Mở `https://<ten-app>.onrender.com/health` → phải trả về `{"ok":true}`.
-2. Mở `https://<ten-app>.onrender.com/register` → tạo tài khoản **Đăng ký trải nghiệm miễn phí** (mật khẩu gồm chữ hoa, thường, số, ký tự đặc biệt).
+2. Đăng nhập **Quản trị hệ thống (Super Admin)** tại `https://<ten-app>.onrender.com/login`:
+   - **Email mặc định:** `admin@3dotech.vn`
+   - **Mật khẩu mặc định:** `3DoTech@2026#Root`
+   - *(Khuyến nghị: vào **Tài khoản & Gói dịch vụ** đổi mật khẩu ngay sau lần đăng nhập đầu tiên, hoặc ghi đè bằng biến môi trường `ADMIN_EMAIL` / `ADMIN_PASSWORD`.)*
+   - Sau khi đăng nhập, menu **Quản trị hệ thống** (`/admin`) sẽ xuất hiện để xem thống kê người dùng, tỉ lệ kích hoạt, khóa/mở khóa và hủy/khôi phục tài khoản.
+3. Mở `https://<ten-app>.onrender.com/register` → tạo tài khoản khách hàng **Đăng ký trải nghiệm miễn phí** (mật khẩu gồm chữ hoa, thường, số, ký tự đặc biệt).
 3. Tạo cửa hàng mới → vào tab **Bot & Nhóm Zalo** → dán Bot Token:
    - Vì đang chạy trên `https://` công khai, hệ thống sẽ **tự động đăng ký Zalo Webhook** (`https://<ten-app>.onrender.com/api/webhooks/zalo/<botId>`).
 4. Vào tab **Thông tin & Kết nối** để copy các URL production cập nhật vào:

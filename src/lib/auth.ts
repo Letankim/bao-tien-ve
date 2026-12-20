@@ -90,7 +90,8 @@ export async function sessionMiddleware(c: Context<AppEnv>, next: Next): Promise
   const tokenHash = await sha256Hex(rawToken);
   const nowIso = new Date().toISOString();
   const row = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.phone, u.business_name, u.plan, u.trial_ends_at, u.created_at
+    `SELECT u.id, u.email, u.name, u.phone, u.business_name, u.plan, u.trial_ends_at,
+            u.role, u.status, u.status_reason, u.status_updated_at, u.last_login_at, u.created_at
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?
@@ -98,6 +99,13 @@ export async function sessionMiddleware(c: Context<AppEnv>, next: Next): Promise
   )
     .bind(tokenHash, nowIso)
     .first<PublicUser>();
+
+  if (row && (row.status ?? 'active') !== 'active') {
+    await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+    clearSessionCookie(c);
+    c.set('user', null);
+    return next();
+  }
 
   c.set('user', row ?? null);
   return next();
@@ -107,6 +115,23 @@ export async function requireAuthApi(c: Context<AppEnv>, next: Next): Promise<Re
   const user = c.get('user');
   if (!user) {
     return c.json({ ok: false, error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập', code: 'UNAUTHORIZED' }, 401);
+  }
+  if ((user.status ?? 'active') !== 'active') {
+    return c.json({ ok: false, error: 'Tài khoản đã bị khóa hoặc hủy', code: 'ACCOUNT_DISABLED' }, 403);
+  }
+  return next();
+}
+
+export async function requireAdminApi(c: Context<AppEnv>, next: Next): Promise<Response | void> {
+  const user = c.get('user');
+  if (!user) {
+    return c.json({ ok: false, error: 'Phiên đăng nhập hết hạn hoặc chưa đăng nhập', code: 'UNAUTHORIZED' }, 401);
+  }
+  if ((user.status ?? 'active') !== 'active') {
+    return c.json({ ok: false, error: 'Tài khoản đã bị khóa hoặc hủy', code: 'ACCOUNT_DISABLED' }, 403);
+  }
+  if ((user.role ?? 'user') !== 'admin') {
+    return c.json({ ok: false, error: 'Bạn không có quyền truy cập khu vực quản trị hệ thống', code: 'FORBIDDEN' }, 403);
   }
   return next();
 }

@@ -23,6 +23,7 @@ import {
   phoneSchema,
   recordAuditLog,
 } from '../lib/security';
+import { ensureDefaultAdmin } from '../services/seeder';
 import type { AppEnv, PublicUser, User } from '../types';
 
 const registerSchema = z
@@ -81,6 +82,12 @@ function toPublicUser(u: User): PublicUser {
     business_name: u.business_name ?? '',
     plan: u.plan ?? 'trial',
     trial_ends_at: u.trial_ends_at ?? null,
+    role: u.role === 'admin' ? 'admin' : 'user',
+    status:
+      u.status === 'locked' || u.status === 'cancelled' ? u.status : 'active',
+    status_reason: u.status_reason ?? null,
+    status_updated_at: u.status_updated_at ?? null,
+    last_login_at: u.last_login_at ?? null,
     created_at: u.created_at,
   };
 }
@@ -135,8 +142,10 @@ authRoutes.post('/api/auth/register', async (c) => {
   const trialEndsAt: string | null = null;
 
   await c.env.DB.prepare(
-    `INSERT INTO users (id, email, password_hash, name, phone, business_name, plan, trial_ends_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'trial', ?, ?)`,
+    `INSERT INTO users (
+       id, email, password_hash, name, phone, business_name,
+       plan, trial_ends_at, role, status, status_reason, status_updated_at, last_login_at, created_at
+     ) VALUES (?, ?, ?, ?, ?, ?, 'trial', ?, 'user', 'active', NULL, NULL, ?, ?)`,
   )
     .bind(
       userId,
@@ -146,6 +155,7 @@ authRoutes.post('/api/auth/register', async (c) => {
       parsed.data.phone,
       parsed.data.businessName,
       trialEndsAt,
+      nowIso,
       nowIso,
     )
     .run();
@@ -169,6 +179,11 @@ authRoutes.post('/api/auth/register', async (c) => {
     business_name: parsed.data.businessName,
     plan: 'trial',
     trial_ends_at: trialEndsAt,
+    role: 'user',
+    status: 'active',
+    status_reason: null,
+    status_updated_at: null,
+    last_login_at: nowIso,
     created_at: nowIso,
   };
 
@@ -205,6 +220,12 @@ authRoutes.post('/api/auth/login', async (c) => {
     );
   }
 
+  try {
+    await ensureDefaultAdmin(c.env);
+  } catch (err) {
+    console.error('Auto-seed default admin failed:', err);
+  }
+
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE email = ? LIMIT 1')
     .bind(parsed.data.email)
     .first<User>();
@@ -225,6 +246,41 @@ authRoutes.post('/api/auth/login', async (c) => {
     return c.json({ ok: false, error: 'Email hoặc mật khẩu không đúng' }, 401);
   }
 
+  const accountStatus = user.status ?? 'active';
+  if (accountStatus === 'locked' || accountStatus === 'cancelled') {
+    await recordAuditLog(c.env.DB, {
+      userId: user.id,
+      action: 'login_blocked',
+      ip,
+      userAgent: c.req.header('User-Agent'),
+      metadata: { status: accountStatus, reason: user.status_reason ?? null },
+    });
+    const reasonText = user.status_reason ? ` Lý do: ${user.status_reason}` : '';
+    if (accountStatus === 'locked') {
+      return c.json(
+        {
+          ok: false,
+          error: `Tài khoản của bạn đang bị tạm khóa.${reasonText} Vui lòng liên hệ bộ phận hỗ trợ 3DO TECH.`,
+          code: 'ACCOUNT_LOCKED',
+        },
+        403,
+      );
+    }
+    return c.json(
+      {
+        ok: false,
+        error: `Tài khoản của bạn đã bị hủy.${reasonText} Vui lòng liên hệ bộ phận hỗ trợ 3DO TECH nếu cần khôi phục.`,
+        code: 'ACCOUNT_CANCELLED',
+      },
+      403,
+    );
+  }
+
+  const nowIso = new Date().toISOString();
+  await c.env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?')
+    .bind(nowIso, user.id)
+    .run();
+
   await pruneExpiredSessions(c.env.DB);
   const sessionToken = await createSession(c.env.DB, user.id);
   setSessionCookie(c, sessionToken);
@@ -236,7 +292,7 @@ authRoutes.post('/api/auth/login', async (c) => {
     userAgent: c.req.header('User-Agent'),
   });
 
-  return c.json({ ok: true, data: toPublicUser(user) });
+  return c.json({ ok: true, data: toPublicUser({ ...user, last_login_at: nowIso }) });
 });
 
 authRoutes.post('/api/auth/logout', async (c) => {

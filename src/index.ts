@@ -7,6 +7,7 @@ import {
   securityHeadersMiddleware,
 } from './lib/security';
 import { HTML_CACHE_CONTROL, STATIC_CSP, isStaticAssetPath } from './lib/static';
+import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { ingestRoutes } from './routes/ingest';
 import { shopRoutes } from './routes/shops';
@@ -23,6 +24,7 @@ app.get('/health', (c) => c.json({ ok: true }));
 
 app.route('/', ingestRoutes);
 app.route('/', authRoutes);
+app.route('/', adminRoutes);
 app.route('/', shopRoutes);
 
 app.all('/api/*', (c) => c.json({ ok: false, error: 'Not found', code: 'NOT_FOUND' }, 404));

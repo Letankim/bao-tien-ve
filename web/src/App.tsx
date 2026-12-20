@@ -5,6 +5,7 @@ import { apiRequest } from './api/client';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AccountPage } from './pages/AccountPage';
+import { AdminSystemPage } from './pages/AdminSystemPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -40,6 +41,14 @@ function ProtectedShell() {
   return <AdminLayout alerts={alerts} />;
 }
 
+function AdminOnlyRoute({ children }: { children: React.ReactElement }) {
+  const { user } = useAuth();
+  if (!user || user.role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
 export function App() {
   return (
     <AuthProvider>
@@ -55,6 +64,14 @@ export function App() {
             <Route path="/audit-logs" element={<AuditLogsPage />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminOnlyRoute>
+                  <AdminSystemPage />
+                </AdminOnlyRoute>
+              }
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

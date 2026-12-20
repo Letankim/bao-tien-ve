@@ -24,11 +24,13 @@ export const PARSE_STATUS_META: Record<string, LabelMeta> = {
   ignored: { label: 'Bỏ qua', color: 'warning' },
   failed: { label: 'Lỗi phân tích', color: 'error' },
   pending: { label: 'Đang xử lý', color: 'processing' },
+  ping_ok: { label: 'Kiểm tra kết nối', color: 'cyan' },
 };
 
 export const AUDIT_ACTION_META: Record<string, LabelMeta> = {
   login: { label: 'Đăng nhập', color: 'success' },
   login_failed: { label: 'Đăng nhập thất bại', color: 'error' },
+  login_blocked: { label: 'Đăng nhập bị chặn', color: 'volcano' },
   register: { label: 'Đăng ký trải nghiệm', color: 'blue' },
   logout: { label: 'Đăng xuất', color: 'default' },
   logout_all: { label: 'Đăng xuất mọi thiết bị', color: 'warning' },
@@ -44,6 +46,25 @@ export const AUDIT_ACTION_META: Record<string, LabelMeta> = {
   group_create: { label: 'Thêm nhóm Zalo', color: 'cyan' },
   group_delete: { label: 'Xóa nhóm Zalo', color: 'error' },
   group_linked: { label: 'Liên kết nhóm Zalo', color: 'success' },
+  admin_user_lock: { label: 'Khóa tài khoản', color: 'volcano' },
+  admin_user_unlock: { label: 'Mở khóa tài khoản', color: 'success' },
+  admin_user_cancel: { label: 'Hủy tài khoản', color: 'error' },
+  admin_user_restore: { label: 'Khôi phục tài khoản', color: 'cyan' },
+  admin_user_update: { label: 'Cập nhật gói/quyền', color: 'processing' },
+  admin_user_delete: { label: 'Xóa vĩnh viễn TK', color: 'error' },
+  admin_settings_update: { label: 'Cập nhật cấu hình hệ thống', color: 'processing' },
+  macrodroid_export: { label: 'Tải cấu hình Android', color: 'cyan' },
+};
+
+export const USER_STATUS_META: Record<string, LabelMeta> = {
+  active: { label: 'Đang hoạt động', color: 'success' },
+  locked: { label: 'Đang khóa', color: 'warning' },
+  cancelled: { label: 'Đã hủy', color: 'error' },
+};
+
+export const USER_ROLE_META: Record<string, LabelMeta> = {
+  admin: { label: 'Quản trị viên', color: 'magenta' },
+  user: { label: 'Khách hàng', color: 'default' },
 };
 
 export const PLAN_META: Record<string, LabelMeta> = {
