@@ -152,4 +152,32 @@ describe('Zalo webhook payload parser', () => {
     expect(privateUpdate?.chatId).toBe('818e7bf147beaee0f7af');
     expect(privateUpdate?.chatType).toBe('PRIVATE');
   });
+
+  it('supports wrapped result/data envelopes and recipient.id group format', () => {
+    const wrapped = parseZaloWebhookUpdate({
+      ok: true,
+      result: {
+        event_name: 'message.text.received',
+        message: {
+          chat: { id: 'zgr-wrapped-1', chat_type: 'GROUP' },
+          text: '@Bot 3Do Thu Ngân 110113',
+        },
+      },
+    });
+    expect(wrapped?.chatId).toBe('zgr-wrapped-1');
+    expect(wrapped?.chatType).toBe('GROUP');
+    expect(wrapped?.text).toBe('@Bot 3Do Thu Ngân 110113');
+
+    const recipientFormat = parseZaloWebhookUpdate({
+      event_name: 'user_send_group_text',
+      chat_type: 'group',
+      recipient: { id: 'f414c8f76fa586fbdfb4' },
+      sender: { id: 'u99', name: 'Kim' },
+      message: { text: '@Bot 110113' },
+    });
+    expect(recipientFormat?.chatId).toBe('f414c8f76fa586fbdfb4');
+    expect(recipientFormat?.chatType).toBe('group');
+    expect(recipientFormat?.text).toBe('@Bot 110113');
+    expect(recipientFormat?.senderName).toBe('Kim');
+  });
 });

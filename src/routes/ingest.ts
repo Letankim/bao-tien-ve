@@ -264,9 +264,20 @@ ingestRoutes.post('/api/webhooks/zalo/:botId', async (c) => {
     return c.json({ ok: false, error: 'Bot is inactive' }, 403);
   }
 
+  const repo = createD1ProcessorRepo(c.env.DB);
   const secretHeader =
     c.req.header('X-Bot-Api-Secret-Token') ?? c.req.header('x-bot-api-secret-token') ?? '';
   if (!secretHeader || !timingSafeEqual(secretHeader, bot.webhook_secret)) {
+    console.warn(`[ZALO WEBHOOK] Secret mismatch for bot ${bot.id}`);
+    await repo.insertRawLog({
+      id: randomId('raw'),
+      shopId: bot.shop_id,
+      source: 'zalo_webhook',
+      payloadJson: JSON.stringify({ hasSecretHeader: Boolean(secretHeader), botId: bot.id }),
+      parseStatus: 'failed',
+      errorMessage: 'Invalid X-Bot-Api-Secret-Token',
+      createdAt: new Date().toISOString(),
+    });
     return c.json({ ok: false, error: 'Invalid webhook secret' }, 401);
   }
 
@@ -283,8 +294,23 @@ ingestRoutes.post('/api/webhooks/zalo/:botId', async (c) => {
   }
 
   const update = parseZaloWebhookUpdate(body);
+  const rawLogId = randomId('raw');
+  await repo.insertRawLog({
+    id: rawLogId,
+    shopId: bot.shop_id,
+    source: 'zalo_webhook',
+    payloadJson: rawBody.slice(0, 8000),
+    parseStatus: 'pending',
+    errorMessage: null,
+    createdAt: new Date().toISOString(),
+  });
+
+  console.log(
+    `[ZALO WEBHOOK] bot=${bot.id} event=${update?.eventName ?? ''} chatId=${update?.chatId ?? 'null'} chatType=${update?.chatType ?? ''} text=${(update?.text ?? '').slice(0, 80)}`,
+  );
+
   if (update?.chatId && update.text) {
-    const codeMatch = update.text.match(/\b(\d{6})\b/);
+    const codeMatch = update.text.match(/(?<!\d)(\d{6})(?!\d)/);
     if (codeMatch) {
       const code = codeMatch[1];
       const nowIso = new Date().toISOString();
@@ -298,6 +324,7 @@ ingestRoutes.post('/api/webhooks/zalo/:botId', async (c) => {
         .first<ZaloGroup>();
 
       if (linkedGroup) {
+        await repo.updateRawLogStatus(rawLogId, 'linked', null);
         await recordAuditLog(c.env.DB, {
           shopId: linkedGroup.shop_id,
           action: 'group_linked',
@@ -316,9 +343,53 @@ ingestRoutes.post('/api/webhooks/zalo/:botId', async (c) => {
         } catch {
           // Linking already succeeded atomically in DB; ignore confirmation reply errors
         }
+        return c.json({ ok: true });
+      }
+
+      const expiredGroup = await c.env.DB.prepare(
+        'SELECT id, name FROM zalo_groups WHERE bot_id = ? AND link_code = ? LIMIT 1',
+      )
+        .bind(bot.id, code)
+        .first<{ id: string; name: string }>();
+      if (expiredGroup) {
+        await repo.updateRawLogStatus(rawLogId, 'ignored', 'Mã liên kết đã hết hạn');
+        try {
+          const botToken = await decryptSecret(bot.token_encrypted, getEncryptionKey(c.env));
+          await sendZaloMessage(
+            botToken,
+            update.chatId,
+            `Mã liên kết ${code} của nhóm "${expiredGroup.name}" đã hết hạn. Vui lòng bấm "Mã mới" trên web 3DO Money rồi gửi lại.`,
+          );
+        } catch {
+          // ignore reply failure
+        }
+        return c.json({ ok: true });
       }
     }
+
+    if (/(?:^|\s)\/?(?:id|chatid)\b/i.test(update.text)) {
+      await repo.updateRawLogStatus(rawLogId, 'parsed', null);
+      try {
+        const botToken = await decryptSecret(bot.token_encrypted, getEncryptionKey(c.env));
+        await sendZaloMessage(
+          botToken,
+          update.chatId,
+          `ID trò chuyện (chat_id): ${update.chatId}`,
+        );
+      } catch {
+        // ignore reply failure
+      }
+      return c.json({ ok: true });
+    }
   }
+
+  await repo.updateRawLogStatus(
+    rawLogId,
+    'ignored',
+    update?.chatId
+      ? 'Không khớp mã liên kết 6 số đang chờ'
+      : 'Không tìm thấy chat_id trong payload Zalo',
+  );
 
   return c.json({ ok: true });
 });

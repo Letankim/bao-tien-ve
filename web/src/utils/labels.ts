@@ -8,6 +8,7 @@ export const SOURCE_META: Record<string, LabelMeta> = {
   android: { label: 'Android', color: 'green' },
   sepay: { label: 'SePay', color: 'cyan' },
   casso: { label: 'Casso', color: 'purple' },
+  zalo_webhook: { label: 'Zalo Webhook', color: 'geekblue' },
   test: { label: 'Kiểm thử', color: 'default' },
 };
 
@@ -24,6 +25,7 @@ export const PARSE_STATUS_META: Record<string, LabelMeta> = {
   ignored: { label: 'Bỏ qua', color: 'warning' },
   failed: { label: 'Lỗi phân tích', color: 'error' },
   pending: { label: 'Đang xử lý', color: 'processing' },
+  linked: { label: 'Đã liên kết', color: 'success' },
   ping_ok: { label: 'Kiểm tra kết nối', color: 'cyan' },
 };
 

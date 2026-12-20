@@ -119,6 +119,7 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
     groupForm.setFieldsValue({
       bot_id: g.bot_id,
       name: g.name,
+      chat_id: g.chat_id ?? '',
       notify_in: g.notify_in === 1,
       notify_out: g.notify_out === 1,
       show_balance: g.show_balance === 1,
@@ -145,6 +146,7 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
           method: 'PATCH',
           body: {
             name: values.name,
+            chat_id: values.chat_id?.trim() ? values.chat_id.trim() : undefined,
             notify_in: values.notify_in,
             notify_out: values.notify_out,
             show_balance: values.show_balance,
@@ -343,8 +345,21 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
                 ) : (
                   <div>
                     <Tag color="warning">Chờ liên kết</Tag>
-                    <div style={{ fontSize: 12, marginTop: 2 }}>
-                      Nhắn <Typography.Text code>@bot {row.link_code ?? '------'}</Typography.Text> trong nhóm
+                    <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>
+                      Tag <Typography.Text strong>@{botNameById.get(row.bot_id) ?? 'TênBot'}</Typography.Text> (chọn chữ xanh) + mã{' '}
+                      <Typography.Text code>{row.link_code ?? '------'}</Typography.Text>
+                      {row.link_code ? (
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<CopyOutlined />}
+                          onClick={() =>
+                            void copyToClipboard(row.link_code ?? '').then(
+                              (ok) => ok && message.success('Đã sao chép mã 6 số'),
+                            )
+                          }
+                        />
+                      ) : null}
                     </div>
                   </div>
                 ),
@@ -430,14 +445,12 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
           <Form.Item name="name" label="Tên nhóm hiển thị" rules={[{ required: true, message: 'Nhập tên nhóm' }]}>
             <Input placeholder="VD: Cửa hàng hoa - Thu ngân" />
           </Form.Item>
-          {!editingGroup ? (
-            <Form.Item
-              name="chat_id"
-              label="Chat ID (tùy chọn — để trống để hệ thống cấp mã liên kết 6 số)"
-            >
-              <Input placeholder="VD: zgr-..." />
-            </Form.Item>
-          ) : null}
+          <Form.Item
+            name="chat_id"
+            label="Chat ID / ID trò chuyện (tùy chọn — để trống để tự liên kết qua mã 6 số)"
+          >
+            <Input placeholder="VD: zgr-... hoặc ID lấy từ tin nhắn /id" />
+          </Form.Item>
           <Form.Item name="account_filter" label="Lọc theo 4 số cuối / số TK (tùy chọn)">
             <Input placeholder="VD: 6548 (để trống = tất cả tài khoản)" />
           </Form.Item>

@@ -944,11 +944,15 @@ shopRoutes.post('/api/shops/:id/bots/:botId/webhook', async (c) => {
   }
 
   const botToken = await decryptSecret(bot.token_encrypted, getEncryptionKey(c.env));
-  const res = await setZaloWebhook(botToken, `${origin}/api/webhooks/zalo/${bot.id}`, bot.webhook_secret);
+  const webhookUrl = `${origin}/api/webhooks/zalo/${bot.id}`;
+  const res = await setZaloWebhook(botToken, webhookUrl, bot.webhook_secret);
   if (!res.ok) {
     return c.json({ ok: false, error: `Lỗi Zalo API (${res.status}): ${res.body}` }, 502);
   }
-  return c.json({ ok: true, data: { message: 'Đã kích hoạt Zalo Webhook thành công' } });
+  return c.json({
+    ok: true,
+    data: { message: `Đã kích hoạt Zalo Webhook thành công (${webhookUrl})` },
+  });
 });
 
 shopRoutes.delete('/api/shops/:id/bots/:botId', async (c) => {
@@ -1080,6 +1084,7 @@ shopRoutes.post('/api/shops/:id/groups', async (c) => {
 
 const updateGroupSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
+  chat_id: z.string().trim().max(120).nullable().optional(),
   notify_in: z.boolean().optional(),
   notify_out: z.boolean().optional(),
   show_balance: z.boolean().optional(),
@@ -1100,6 +1105,9 @@ shopRoutes.patch('/api/shops/:id/groups/:groupId', async (c) => {
     .first<{
       id: string;
       name: string;
+      chat_id: string | null;
+      link_code: string | null;
+      link_code_expires_at: string | null;
       notify_in: number;
       notify_out: number;
       show_balance: number;
@@ -1123,6 +1131,10 @@ shopRoutes.patch('/api/shops/:id/groups/:groupId', async (c) => {
   }
 
   const nextName = parsed.data.name ?? group.name;
+  const hasChatIdUpdate = parsed.data.chat_id !== undefined;
+  const nextChatId = hasChatIdUpdate ? parsed.data.chat_id?.trim() || null : group.chat_id;
+  const nextLinkCode = hasChatIdUpdate && nextChatId ? null : group.link_code;
+  const nextLinkExpires = hasChatIdUpdate && nextChatId ? null : group.link_code_expires_at;
   const nextIn = typeof parsed.data.notify_in === 'boolean' ? (parsed.data.notify_in ? 1 : 0) : group.notify_in;
   const nextOut = typeof parsed.data.notify_out === 'boolean' ? (parsed.data.notify_out ? 1 : 0) : group.notify_out;
   const nextBal = typeof parsed.data.show_balance === 'boolean' ? (parsed.data.show_balance ? 1 : 0) : group.show_balance;
@@ -1134,10 +1146,24 @@ shopRoutes.patch('/api/shops/:id/groups/:groupId', async (c) => {
 
   await c.env.DB.prepare(
     `UPDATE zalo_groups
-     SET name = ?, notify_in = ?, notify_out = ?, show_balance = ?, account_filter = ?, va_filter = ?, is_active = ?
+     SET name = ?, chat_id = ?, link_code = ?, link_code_expires_at = ?,
+         notify_in = ?, notify_out = ?, show_balance = ?, account_filter = ?, va_filter = ?, is_active = ?
      WHERE id = ? AND shop_id = ?`,
   )
-    .bind(nextName, nextIn, nextOut, nextBal, nextAcc, nextVa, nextActive, group.id, shop.id)
+    .bind(
+      nextName,
+      nextChatId,
+      nextLinkCode,
+      nextLinkExpires,
+      nextIn,
+      nextOut,
+      nextBal,
+      nextAcc,
+      nextVa,
+      nextActive,
+      group.id,
+      shop.id,
+    )
     .run();
 
   return c.json({ ok: true });
