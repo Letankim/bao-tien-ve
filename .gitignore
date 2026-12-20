@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-client/
+dist-server/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.pem
+.DS_Store
+*.log

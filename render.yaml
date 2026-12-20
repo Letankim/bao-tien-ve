@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: 3do-money
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install && npm run build:render
+    startCommand: npm run start:render
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: APP_NAME
+        value: 3DO Money
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_CA_CERT
+        sync: false

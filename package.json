@@ -1,0 +1,45 @@
+{
+  "name": "bao-tien-ve",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:web": "vite",
+    "build:web": "vite build",
+    "build:server": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/server.mjs",
+    "build:render": "npm run build:web && npm run build:server",
+    "start:render": "node dist-server/server.mjs",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate:local": "wrangler d1 migrations apply bao-tien-ve-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply bao-tien-ve-db --remote"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^5.6.0",
+    "@hono/node-server": "^1.13.7",
+    "antd": "^5.23.0",
+    "dayjs": "^1.11.13",
+    "hono": "^4.7.0",
+    "pg": "^8.13.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "recharts": "^2.15.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261006.1",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.6",
+    "vitest": "^3.0.5",
+    "wrangler": "4.150.0"
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <rect width="36" height="36" rx="7" fill="#111827"/>
+  <!-- Angular 3 derived from 3DO TECH emblem -->
+  <path d="M7.5 10.5L11.5 12.2V15.4L14.3 16.7L11.5 18V21.2L7.5 22.9V19.6L10.3 18.2L7.5 16.7L10.3 15.2L7.5 13.8V10.5Z" fill="#FFFFFF"/>
+  <!-- Stylized bold D -->
+  <path d="M16.2 10.5H20.8C25.2 10.5 28.4 13.3 28.4 16.7C28.4 20.1 25.2 22.9 20.8 22.9H16.2V19.7H20.6C23.1 19.7 24.9 18.5 24.9 16.7C24.9 14.9 23.1 13.7 20.6 13.7H16.2V10.5Z" fill="#FFFFFF"/>
+  <!-- Restrained crimson product accent bar for 3DO Money -->
+  <rect x="7.5" y="27.5" width="21" height="2.8" rx="1.4" fill="#B91C1C"/>
+</svg>
