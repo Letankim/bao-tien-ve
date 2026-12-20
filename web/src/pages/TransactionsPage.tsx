@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { Button, Card, Input, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import { HistoryOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { SectionTitle } from '../components/SectionTitle';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import type { MaskedShop, TransactionDto } from '../types';
 import { formatVnDateTime, formatVnd, maskAccount } from '../utils/format';
 import { getMeta, SOURCE_META } from '../utils/labels';
@@ -20,13 +21,16 @@ export function TransactionsPage() {
   const [source, setSource] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   useEffect(() => {
     void apiRequest<MaskedShop[]>('/api/shops').then(setShops).catch(() => {});
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const qs = new URLSearchParams({
         page: String(page),
@@ -42,8 +46,12 @@ export function TransactionsPage() {
       );
       setItems(res.items);
       setTotal(res.total);
+    } catch {
+      // Ignore transient errors during background polling
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [page, pageSize, shopId, direction, source, q]);
 
@@ -51,15 +59,25 @@ export function TransactionsPage() {
     void load();
   }, [load]);
 
+  useAutoRefresh(() => load(true), 5000, autoRefresh && page === 1);
+
   return (
     <Card size="small">
       <SectionTitle
         icon={<HistoryOutlined />}
         title="Tra cứu giao dịch toàn hệ thống"
         extra={
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
-            Làm mới
-          </Button>
+          <Space size={10} wrap>
+            <Space size={6}>
+              <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Realtime (5s)
+              </Typography.Text>
+            </Space>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
+              Làm mới
+            </Button>
+          </Space>
         }
       />
 

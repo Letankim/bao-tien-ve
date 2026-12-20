@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   App,
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -21,12 +22,14 @@ import {
   CopyOutlined,
   DeleteOutlined,
   PlusOutlined,
+  ReloadOutlined,
   RobotOutlined,
   SendOutlined,
   SyncOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
 import { apiRequest } from '../../api/client';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import type { ShopDetailData, ZaloBotDto, ZaloGroupDto } from '../../types';
 import { copyToClipboard } from '../../utils/format';
 import { SectionTitle } from '../SectionTitle';
@@ -34,11 +37,30 @@ import { SectionTitle } from '../SectionTitle';
 interface Props {
   detail: ShopDetailData;
   onRefresh: () => void;
+  onSilentRefresh?: () => void | Promise<void>;
 }
 
-export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
+export function ShopBotsGroupsTab({ detail, onRefresh, onSilentRefresh }: Props) {
   const { message } = App.useApp();
   const { shop, bots, groups } = detail;
+
+  const pendingIdsRef = useRef<Set<string>>(new Set());
+  const hasPendingLink = groups.some((g) => !g.chat_id && Boolean(g.link_code));
+
+  useEffect(() => {
+    const prevPending = pendingIdsRef.current;
+    const nextPending = new Set<string>();
+    for (const g of groups) {
+      if (!g.chat_id && g.link_code) {
+        nextPending.add(g.id);
+      } else if (g.chat_id && prevPending.has(g.id)) {
+        message.success(`Nhóm "${g.name}" đã liên kết Zalo thành công!`);
+      }
+    }
+    pendingIdsRef.current = nextPending;
+  }, [groups, message]);
+
+  useAutoRefresh(() => (onSilentRefresh ?? onRefresh)(), 3000, hasPendingLink);
 
   const [botModalOpen, setBotModalOpen] = useState(false);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -301,15 +323,20 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
           icon={<TeamOutlined />}
           title="2. Nhóm Zalo nhận thông báo & Quy tắc phân luồng"
           extra={
-            <Button
-              type="primary"
-              size="small"
-              icon={<PlusOutlined />}
-              disabled={bots.length === 0}
-              onClick={openCreateGroup}
-            >
-              Thêm nhóm Zalo
-            </Button>
+            <Space size={8} wrap>
+              <Button size="small" icon={<ReloadOutlined />} onClick={() => onRefresh()}>
+                Làm mới
+              </Button>
+              <Button
+                type="primary"
+                size="small"
+                icon={<PlusOutlined />}
+                disabled={bots.length === 0}
+                onClick={openCreateGroup}
+              >
+                Thêm nhóm Zalo
+              </Button>
+            </Space>
           }
         />
         <Table<ZaloGroupDto>
@@ -360,6 +387,16 @@ export function ShopBotsGroupsTab({ detail, onRefresh }: Props) {
                           }
                         />
                       ) : null}
+                    </div>
+                    <div style={{ marginTop: 2 }}>
+                      <Badge
+                        status="processing"
+                        text={
+                          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                            Tự cập nhật realtime (3 giây)
+                          </Typography.Text>
+                        }
+                      />
                     </div>
                   </div>
                 ),

@@ -21,17 +21,23 @@ export function ShopDetailPage() {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!id) return;
-    setLoading(true);
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const data = await apiRequest<ShopDetailData>(`/api/shops/${id}`);
       setDetail(data);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Không tải được cửa hàng');
-      navigate('/shops');
+      if (!silent) {
+        message.error(err instanceof Error ? err.message : 'Không tải được cửa hàng');
+        navigate('/shops');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [id, message, navigate]);
 
@@ -144,7 +150,13 @@ export function ShopDetailPage() {
             {
               key: 'bots',
               label: `Bot & Nhóm Zalo (${detail.bots.length}/${detail.groups.length})`,
-              children: <ShopBotsGroupsTab detail={detail} onRefresh={() => void load()} />,
+              children: (
+                <ShopBotsGroupsTab
+                  detail={detail}
+                  onRefresh={() => void load()}
+                  onSilentRefresh={() => load(true)}
+                />
+              ),
             },
             {
               key: 'va',

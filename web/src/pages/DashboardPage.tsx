@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { RevenueAnalyticsPanel } from '../components/analytics/RevenueAnalyticsPanel';
 import { SectionTitle } from '../components/SectionTitle';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import type { MaskedShop, OverviewData, TransactionDto } from '../types';
 import { formatVnDateTime, formatVnd, maskAccount } from '../utils/format';
 import { getMeta, SOURCE_META } from '../utils/labels';
@@ -22,8 +23,10 @@ export function DashboardPage() {
   const [shops, setShops] = useState<MaskedShop[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const [overview, shopList] = await Promise.all([
         apiRequest<OverviewData>('/api/overview'),
@@ -31,14 +34,20 @@ export function DashboardPage() {
       ]);
       setData(overview);
       setShops(shopList);
+    } catch {
+      // Ignore transient errors during background polling
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAutoRefresh(() => load(true), 10000, true);
 
   const stats = data?.stats;
 
