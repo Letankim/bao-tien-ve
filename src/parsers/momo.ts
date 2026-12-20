@@ -8,12 +8,32 @@ import {
 } from './helpers';
 import type { BankParser, ParsedTransaction, RawNotification } from './types';
 
+const GENERIC_SOURCE_APPS = new Set(['ios shortcut', 'android', 'notification', 'shortcuts']);
+
+const BANK_TRANSFER_HINT_RE =
+  /thay\s+đ[ổo]i\s+s[ốo]\s+d[ưuu]\s+tk|s[ốo]\s+ti[ềe]n\s+giao\s+d[ịi]ch|chuy[ểe]n\s+ti[ềe]n\s+qua\s+momo|t[ừu]\s+momo/i;
+
 export const momoParser: BankParser = {
   id: 'momo',
   bankName: 'MoMo',
   matches(raw: RawNotification): boolean {
-    const s = `${raw.app ?? ''} ${raw.title ?? ''} ${raw.body}`.toLowerCase();
-    return /\bmomo\b/.test(s);
+    const appLower = (raw.app ?? '').trim().toLowerCase();
+    const titleLower = (raw.title ?? '').trim().toLowerCase();
+    const bodyLower = raw.body.toLowerCase();
+
+    if (/\bmomo\b/.test(appLower) || /\bmomo\b/.test(titleLower)) {
+      return true;
+    }
+
+    if (appLower && !GENERIC_SOURCE_APPS.has(appLower)) {
+      return false;
+    }
+
+    if (BANK_TRANSFER_HINT_RE.test(bodyLower)) {
+      return false;
+    }
+
+    return /\bmomo\b/.test(bodyLower);
   },
   parse(raw: RawNotification): ParsedTransaction | null {
     const text = normalizeText(`${raw.title ?? ''} ${raw.body}`);

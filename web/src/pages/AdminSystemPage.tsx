@@ -1066,7 +1066,7 @@ export function AdminSystemPage() {
                     title: 'Cấu hình Header & Body JSON',
                     status: 'process',
                     description:
-                      'Headers: Content-Type = application/json và x-api-key = "Dán Mã kết nối từ trang 3DO Money". Body (JSON): {"body": [Shortcut Input], "app": "iOS Shortcut"}. Nên thêm action "Hiển thị thông báo" in ra kết quả để khách test dễ hơn.',
+                      'Headers: CHỈ thêm duy nhất x-api-key = "Dán Mã kết nối từ trang 3DO Money" (KHÔNG thêm Content-Type vì chế độ JSON tự gửi, tránh trùng header HTTP/2). Body (JSON): {"body": [Shortcut Input], "app": "iOS Shortcut"}. Nên thêm action "Hiển thị thông báo" in ra kết quả để khách test dễ hơn.',
                   },
                   {
                     title: 'Bật Import Question & Chia sẻ link iCloud',

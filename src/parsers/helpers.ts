@@ -210,6 +210,20 @@ export function extractContentFallback(text: string): string {
   const m = text.match(
     /(?:N[ộo]i\s+dung|Noi\s+dung|\bND\b|M[ôo]\s+t[ảa]|L[ờo]i\s+nh[ắa]n|\bRef\b|\bGD\b)\s*[:\-]?\s*(.+)$/i,
   );
-  if (!m) return '';
-  return stripBalanceFromContent(m[1]);
+  if (m) {
+    return stripBalanceFromContent(m[1]);
+  }
+
+  // Fallback for bank notifications like KienlongBank that place the transfer memo right after balance
+  const afterBalance = text.match(
+    /(?:\bSD\b|S[ốo]\s*d[ưuu])\s*[:\-]?\s*[\d.,]+\s*(?:VND|VNĐ|đ|d)\.?\s+(.+)$/i,
+  );
+  if (afterBalance) {
+    let memo = afterBalance[1].trim();
+    memo = memo.replace(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*$/g, '');
+    memo = memo.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s+\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\s*$/g, '');
+    return stripBalanceFromContent(memo);
+  }
+
+  return '';
 }

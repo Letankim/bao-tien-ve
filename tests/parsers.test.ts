@@ -123,6 +123,61 @@ describe('Vietnamese bank notification parsers', () => {
     expect(res!.content).toBe('tra tien hoa');
   });
 
+  it('parses real KienlongBank Plus notification mentioning MoMo in memo', () => {
+    const res = parseNotification({
+      app: 'KienLongBank',
+      title: 'KienlongBank - Nhận Tiền Thành Công',
+      body: [
+        'Thay đổi số dư TK 0865341745',
+        'Số tiền giao dịch +2,000VND',
+        'Số dư 1,174,671VND',
+        '6355MOMOM2QMMADR 577018 LE TAN KIM chuyen tien qua MoMo',
+        '21/12/2026 00:00:30',
+      ].join('\n'),
+    });
+    expect(res).not.toBeNull();
+    expect(res!.bankName).toBe('KienlongBank');
+    expect(res!.accountNumber).toBe('0865341745');
+    expect(res!.direction).toBe('in');
+    expect(res!.amount).toBe(2000);
+    expect(res!.balance).toBe(1174671);
+    expect(res!.content).toBe('6355MOMOM2QMMADR 577018 LE TAN KIM chuyen tien qua MoMo');
+    expect(res!.occurredAt).toBe('2026-12-20T17:00:30.000Z');
+  });
+
+  it('parses KienlongBank notification from generic iOS Shortcut app label without title', () => {
+    const res = parseNotification({
+      app: 'iOS Shortcut',
+      body: [
+        'KienlongBank - Nhận Tiền Thành Công',
+        'Thay đổi số dư TK 0865341745',
+        'Số tiền giao dịch +2,000VND',
+        'Số dư 1,174,671VND',
+        '6355MOMOM2QMMADR 577018 LE TAN KIM chuyen tien qua MoMo',
+        '21/12/2026 00:00:30',
+      ].join('\n'),
+    });
+    expect(res).not.toBeNull();
+    expect(res!.bankName).toBe('KienlongBank');
+    expect(res!.accountNumber).toBe('0865341745');
+    expect(res!.amount).toBe(2000);
+    expect(res!.balance).toBe(1174671);
+    expect(res!.content).toBe('6355MOMOM2QMMADR 577018 LE TAN KIM chuyen tien qua MoMo');
+  });
+
+  it('does not let MoMo hijack another bank notification that mentions MoMo in memo', () => {
+    const res = parseNotification({
+      app: 'VietinBank',
+      body: 'Thay đổi số dư TK 102003004005 Số tiền giao dịch +50,000VND Số dư 500,000VND NGUYEN VAN A chuyen tien qua MoMo 21/12/2026 09:00:00',
+    });
+    expect(res).not.toBeNull();
+    expect(res!.bankName).toBe('VietinBank');
+    expect(res!.accountNumber).toBe('102003004005');
+    expect(res!.amount).toBe(50000);
+    expect(res!.balance).toBe(500000);
+    expect(res!.content).toBe('NGUYEN VAN A chuyen tien qua MoMo');
+  });
+
   it('parses generic fallback notification', () => {
     const res = parseNotification({
       app: 'Sacombank',

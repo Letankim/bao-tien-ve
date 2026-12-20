@@ -15,13 +15,13 @@ import { normalizeCassoPayload, verifyCassoRequest } from '../webhooks/casso';
 import { normalizeSepayPayload, verifySepayRequest } from '../webhooks/sepay';
 
 const iosIngestSchema = z.object({
-  app: z.string().max(100).optional(),
-  title: z.string().max(300).optional(),
-  body: z.string().max(4000).optional(),
-  received_at: z.string().max(100).optional(),
-  receivedAt: z.string().max(100).optional(),
-  dry_run: z.boolean().optional(),
-  ping: z.boolean().optional(),
+  app: z.string().max(100).nullish(),
+  title: z.string().max(300).nullish(),
+  body: z.string().max(4000).nullish(),
+  received_at: z.string().max(100).nullish(),
+  receivedAt: z.string().max(100).nullish(),
+  dry_run: z.boolean().nullish(),
+  ping: z.boolean().nullish(),
 });
 
 export const ingestRoutes = new Hono<AppEnv>();
@@ -113,10 +113,10 @@ async function handleDeviceNotificationIngest(
       shopId: shop.id,
       source,
       raw: {
-        app: data.app,
-        title: data.title,
+        app: data.app ?? undefined,
+        title: data.title ?? undefined,
         body: trimmedBody,
-        receivedAt: data.received_at ?? data.receivedAt,
+        receivedAt: data.received_at ?? data.receivedAt ?? undefined,
       },
       dryRun: data.dry_run ?? false,
     },

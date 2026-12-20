@@ -96,7 +96,7 @@ Hệ thống tự động khởi tạo (seed) tài khoản Super Admin mặc đ�
 4. Thêm action **Lấy nội dung của URL (Get Contents of URL)**:
    - URL: `https://<domain-cua-ban>/api/ingest/ios`
    - Method: `POST`
-   - Headers: `Content-Type: application/json` và `x-api-key: <API_KEY_CUA_SHOP>`
+   - Headers: **chỉ thêm duy nhất** `x-api-key: <API_KEY_CUA_SHOP>` *(không thêm thủ công `Content-Type: application/json` khi đã chọn Request Body = `JSON`, vì iOS Shortcuts tự gửi kèm — thêm trùng sẽ gây lỗi HTTP/2 trên Render/Cloudflare)*.
    - Request Body (`JSON`): `app`, `title`, `body`, `received_at` lấy từ biến `Notification`.
 
 ### 3. Cấu hình Android với MacroDroid (0đ, chạy ngầm khi khóa màn hình)

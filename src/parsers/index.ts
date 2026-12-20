@@ -2,6 +2,7 @@ import { acbParser } from './acb';
 import { bidvParser } from './bidv';
 import { genericParser } from './generic';
 import { isIgnoredNotification } from './helpers';
+import { kienlongbankParser } from './kienlongbank';
 import { mbParser } from './mb';
 import { momoParser } from './momo';
 import { tcbParser } from './tcb';
@@ -18,6 +19,7 @@ const BANK_PARSERS: BankParser[] = [
   acbParser,
   vpbankParser,
   tpbankParser,
+  kienlongbankParser,
   momoParser,
 ];
 
