@@ -70,7 +70,7 @@ Bạn có thể chọn **1 trong 2 cách** bên dưới:
 2. Bấm **New +** → **Blueprint**.
 3. Kết nối repository GitHub vừa đẩy. Render tự đọc file [render.yaml](./render.yaml) và điền sẵn toàn bộ cấu hình:
    - `runtime: node`, `region: singapore`, `plan: free`
-   - `buildCommand: npm install && npm run build:render`
+   - `buildCommand: npm install --include=dev && npm run build:render`
    - `startCommand: npm run start:render`
    - `healthCheckPath: /health`
    - Tự sinh sẵn `APP_ENCRYPTION_KEY` ngẫu nhiên mạnh.
@@ -87,7 +87,7 @@ Bạn có thể chọn **1 trong 2 cách** bên dưới:
 | **Region** | `Singapore (Southeast Asia)` |
 | **Branch** | `main` |
 | **Runtime** | `Node` |
-| **Build Command** | `npm install && npm run build:render` |
+| **Build Command** | `npm install --include=dev && npm run build:render` |
 | **Start Command** | `npm run start:render` |
 | **Instance Type** | `Free` (hoặc `Starter` $7/tháng khi chạy thương mại 24/7) |
 | **Health Check Path** | `/health` |
